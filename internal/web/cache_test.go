@@ -1,6 +1,9 @@
 package web
 
 import (
+	"bytes"
+	"image"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -18,11 +21,11 @@ func TestImageRevalidationAndOfflineCopy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	photo, err := assets.ReadFile("static/wishlist-hero.webp")
-	if err != nil {
+	var photo bytes.Buffer
+	if err := png.Encode(&photo, image.NewRGBA(image.Rect(0, 0, 16, 12))); err != nil {
 		t.Fatal(err)
 	}
-	wish, err := db.CreateWish(ctx, list.ID, "<script>", "Bok", "image/webp", photo)
+	wish, err := db.CreateWish(ctx, list.ID, "<script>", "Bok", "image/png", photo.Bytes())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +72,7 @@ func TestImageRevalidationAndOfflineCopy(t *testing.T) {
 		t.Fatal(err)
 	}
 	get(family, hdr.Get("ETag"), 404)
-	if _, err = db.UpdateWish(ctx, list.ID, wish.ID, wish.Title, wish.Description, "image/webp", photo); err != nil {
+	if _, err = db.UpdateWish(ctx, list.ID, wish.ID, wish.Title, wish.Description, "image/png", photo.Bytes()); err != nil {
 		t.Fatal(err)
 	}
 	updated, _ := get(path, hdr.Get("ETag"), 200)
