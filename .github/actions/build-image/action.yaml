@@ -40,7 +40,7 @@ runs:
       if: inputs.publish != 'true'
       with:
         builder: ${{ steps.builder.outputs.name }}
-        utility-image: alpine:3.24.4
+        utility-image: alpine:3.25.0
         cache-map: '{"${{ runner.temp }}/wishlist-go-build": "/root/.cache/go-build"}'
         scratch-dir: ${{ runner.temp }}/wishlist-cache-dance
         skip-extraction: ${{ steps.go-cache.outputs.cache-hit == 'true' }}

@@ -83,7 +83,7 @@ func (s server) addWish(c fiber.Ctx) error {
 }
 
 func (s server) editForm(c fiber.Ctx) error {
-	data, err := s.editPage(c)
+	data, err := s.wishPage(c, "edit", "Ändra önskan")
 	if err != nil {
 		return err
 	}
@@ -91,7 +91,7 @@ func (s server) editForm(c fiber.Ctx) error {
 }
 
 func (s server) editWish(c fiber.Ctx) error {
-	data, err := s.editPage(c)
+	data, err := s.wishPage(c, "edit", "Ändra önskan")
 	if err != nil {
 		return err
 	}
@@ -106,7 +106,23 @@ func (s server) editWish(c fiber.Ctx) error {
 	return redirect(c, "/lists/"+data.Wishlist.ID+"/ranked")
 }
 
-func (s server) editPage(c fiber.Ctx) (page, error) {
+func (s server) deleteForm(c fiber.Ctx) error {
+	data, err := s.wishPage(c, "delete", "Ta bort önskan?")
+	if err != nil {
+		return err
+	}
+	return s.show(c, data)
+}
+
+func (s server) deleteWish(c fiber.Ctx) error {
+	listID := c.Params("list")
+	if err := s.db.DeleteWish(c.Context(), listID, c.Params("wish")); err != nil {
+		return err
+	}
+	return redirect(c, "/lists/"+listID+"/ranked")
+}
+
+func (s server) wishPage(c fiber.Ctx, view, title string) (page, error) {
 	list, err := s.db.Wishlist(c.Context(), c.Params("list"))
 	if err != nil {
 		return page{}, err
@@ -115,7 +131,7 @@ func (s server) editPage(c fiber.Ctx) (page, error) {
 	if err != nil {
 		return page{}, err
 	}
-	return page{View: "edit", Title: "Ändra önskan", Wishlist: list, Wish: wish}, nil
+	return page{View: view, Title: title, Wishlist: list, Wish: wish}, nil
 }
 
 func (s server) ranked(c fiber.Ctx) error {

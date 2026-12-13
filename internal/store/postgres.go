@@ -68,7 +68,7 @@ func (s *Store) queryRowContext(ctx context.Context, query string, args ...any) 
 	return s.db.QueryRowContext(ctx, s.bind(query), args...)
 }
 
-// lockWishlist serializes rank changes and additions across PostgreSQL connections.
+// lockWishlist serializes rank changes, additions, and deletions across PostgreSQL connections.
 func (s *Store) lockWishlist(ctx context.Context, tx *sql.Tx, listID string) error {
 	if !s.postgres {
 		return nil
