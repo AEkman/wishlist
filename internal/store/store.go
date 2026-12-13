@@ -112,6 +112,34 @@ func (s *Store) Children(ctx context.Context) ([]Child, error) {
 	return children, rows.Err()
 }
 
+type ChildSummary struct {
+	Child
+	ListCount int
+	WishCount int
+}
+
+func (s *Store) ChildSummaries(ctx context.Context) ([]ChildSummary, error) {
+	rows, err := s.queryContext(ctx, `SELECT c.id, c.name, c.number, COUNT(DISTINCT l.id), COUNT(w.id)
+		FROM children c
+		LEFT JOIN wishlists l ON l.child_id = c.id
+		LEFT JOIN wishes w ON w.wishlist_id = l.id
+		GROUP BY c.id, c.name, c.number
+		ORDER BY c.number`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var children []ChildSummary
+	for rows.Next() {
+		var child ChildSummary
+		if err := rows.Scan(&child.ID, &child.Name, &child.Number, &child.ListCount, &child.WishCount); err != nil {
+			return nil, err
+		}
+		children = append(children, child)
+	}
+	return children, rows.Err()
+}
+
 func (s *Store) Child(ctx context.Context, id string) (Child, error) {
 	var child Child
 	err := s.queryRowContext(ctx, "SELECT id, name, number FROM children WHERE id = ?", id).Scan(&child.ID, &child.Name, &child.Number)

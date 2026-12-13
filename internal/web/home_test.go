@@ -120,3 +120,36 @@ func TestHtmxUsesCurrentMajorRelease(t *testing.T) {
 		t.Fatal("htmx 4.0.2 must be served")
 	}
 }
+
+func TestHomeShowsCountsPerChild(t *testing.T) {
+	db, app := testApp(t)
+	child, err := db.CreateChild(t.Context(), "Åsa")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.CreateChild(t.Context(), "Sofia"); err != nil {
+		t.Fatal(err)
+	}
+	list, err := db.CreateWishlist(t.Context(), child.ID, "Jul")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, title := range []string{"Bok", "Cykel"} {
+		if _, err := db.CreateWish(t.Context(), list.ID, title, "", "image/png", []byte{1}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	res, err := app.Test(httptest.NewRequest(http.MethodGet, "/", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := readBody(t, res)
+	for _, want := range []string{">Å</span>", "1 lista · 2 önskningar", "0 listor · 0 önskningar", "Dela alla"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	if strings.Contains(body, "Så funkar det") || strings.Contains(body, "home-hero") {
+		t.Error("returning visitors should see the compact header")
+	}
+}

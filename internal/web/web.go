@@ -41,7 +41,7 @@ type page struct {
 	Child                              store.Child
 	Wishlist                           store.Wishlist
 	Wish, Left, Right                  store.Wish
-	Children                           []store.Child
+	Children                           []store.ChildSummary
 	Wishlists                          []store.Wishlist
 	Wishes                             []rankedWish
 	RankingResult                      rankedWish
@@ -241,7 +241,7 @@ func (s server) show(c fiber.Ctx, data page) error {
 }
 
 func (s server) home(c fiber.Ctx) error {
-	children, err := s.db.Children(c.Context())
+	children, err := s.db.ChildSummaries(c.Context())
 	if err != nil {
 		return err
 	}
@@ -252,7 +252,7 @@ func (s server) asset(c fiber.Ctx) error {
 	file := c.Params("file")
 	var contentType string
 	switch file {
-	case "app.css":
+	case "app.css", "home.css", "ranked.css", "compare.css", "shared.css", "mobile.css":
 		contentType = "text/css; charset=utf-8"
 	case "htmx.min.js", "ranking-debug.js", "wish-camera.js", "child-dialog.js", "share-links.js", "image-preview.js", "wish-reorder.js":
 		contentType = "text/javascript; charset=utf-8"

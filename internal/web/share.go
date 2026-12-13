@@ -13,15 +13,21 @@ func (s server) shared(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return s.showShared(c, list, "")
+	return s.showShared(c, list, "", "")
 }
 
-func (s server) showShared(c fiber.Ctx, list store.Wishlist, message string) error {
+func (s server) showShared(c fiber.Ctx, list store.Wishlist, message, updatedID string) error {
 	wishes, err := s.db.Wishes(c.Context(), list.ID)
 	if err != nil {
 		return err
 	}
 	data := page{View: "share", Title: list.Title, Wishlist: list, Error: message, Wishes: inRankOrder(wishes)}
+	for _, wish := range wishes {
+		if wish.ID == updatedID {
+			data.Wish = wish
+			break
+		}
+	}
 	if err := s.familyNavigation(c, &data); err != nil {
 		return err
 	}
@@ -53,15 +59,16 @@ func (s server) buy(c fiber.Ctx) error {
 	switch {
 	case errors.Is(err, store.ErrInvalid):
 		data.Error = "Ange ditt namn."
+		c.Set("HX-Push-Url", "false")
 		c.Status(http.StatusBadRequest)
 		return s.show(c, data)
 	case errors.Is(err, store.ErrAlreadyBought):
 		c.Status(http.StatusConflict)
-		return s.showShared(c, data.Wishlist, "Någon har redan markerat önskan som köpt.")
+		return s.showShared(c, data.Wishlist, "Någon har redan markerat önskan som köpt.", "")
 	case err != nil:
 		return err
 	}
-	return redirect(c, data.SharedListURL)
+	return s.purchaseResult(c, data)
 }
 
 func (s server) clearPurchase(c fiber.Ctx) error {
@@ -71,6 +78,13 @@ func (s server) clearPurchase(c fiber.Ctx) error {
 	}
 	if err := s.db.ClearBought(c.Context(), data.Wishlist.ID, data.Wish.ID); err != nil {
 		return err
+	}
+	return s.purchaseResult(c, data)
+}
+
+func (s server) purchaseResult(c fiber.Ctx, data page) error {
+	if c.Get("HX-Request") == "true" {
+		return s.showShared(c, data.Wishlist, "", data.Wish.ID)
 	}
 	return redirect(c, data.SharedListURL)
 }

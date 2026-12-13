@@ -386,3 +386,53 @@ func TestVisibilityCheckboxSavesImmediately(t *testing.T) {
 		}
 	}
 }
+
+func TestPurchaseFeedbackKeepsUndoInSharedList(t *testing.T) {
+	db, app := testApp(t)
+	child, err := db.CreateChild(t.Context(), "Ella")
+	if err != nil {
+		t.Fatal(err)
+	}
+	list, err := db.CreateWishlist(t.Context(), child.ID, "Jul")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wish, err := db.CreateWish(t.Context(), list.ID, "Cykel", "", "image/png", []byte{1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.SetFamilyVisible(t.Context(), list.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	token, err := db.FamilyShareID(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, base := range []string{"/" + list.ShareID, "/family/" + token + "/lists/" + list.ID} {
+		path := base + "/wishes/" + wish.ID + "/"
+		for _, step := range []struct{ action, result, undo string }{
+			{"buy", "markerad som köpt av Anna", "clear"},
+			{"clear", "ledig igen", "buy"},
+		} {
+			req := httptest.NewRequest(http.MethodPost, path+step.action, strings.NewReader("name=Anna"))
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			req.Header.Set("HX-Request", "true")
+			res, err := app.Test(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			body := readBody(t, res)
+			if res.StatusCode != http.StatusOK || !strings.Contains(body, step.result) ||
+				!strings.Contains(body, `href="`+path+step.undo+`">Ångra</a>`) {
+				t.Fatalf("missing feedback or undo after %s", path+step.action)
+			}
+		}
+		res, err := app.Test(httptest.NewRequest(http.MethodGet, base, nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(readBody(t, res), "purchase-result") {
+			t.Fatal("other visitors should not see purchase feedback")
+		}
+	}
+}

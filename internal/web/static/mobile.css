@@ -1,0 +1,110 @@
+@media (max-width: 40rem) {
+  .site-header {
+    min-height: 3.5rem;
+  }
+
+  .site-header + main {
+    padding-top: .75rem;
+  }
+
+  .brand, .breadcrumbs a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+
+  .breadcrumbs {
+    margin-bottom: .75rem;
+    font-size: .9375rem;
+  }
+
+  /* Keep the current page in the accessibility tree. The heading repeats it. */
+  .breadcrumbs li:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .breadcrumbs a {
+    min-width: 2.75rem;
+    justify-content: center;
+    padding-inline: .5rem;
+    border-radius: .75rem;
+    background: var(--lavender);
+    text-decoration: none;
+  }
+
+  :is([data-screen="compare"], [data-screen="ranked"]) .page-heading .actions {
+    width: 100%;
+    gap: .5rem;
+  }
+
+  :is([data-screen="compare"], [data-screen="ranked"]) .page-heading .actions > * {
+    flex: 1 1 8rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .ranked-actions summary.button {
+    width: 100%;
+  }
+
+  .page-heading .ranked-actions .share-panel {
+    position: static;
+    width: 100%;
+    margin-top: .5rem;
+  }
+
+  .page-heading .ranked-actions .share-action[open] {
+    flex-basis: 100%;
+  }
+
+  [data-screen="ranked"] .ranking-explanation {
+    font-size: .875rem;
+    margin-bottom: 1rem;
+  }
+
+  [data-screen="ranked"] .page-heading {
+    margin-bottom: 1rem;
+  }
+
+  .page-heading--with-actions .actions {
+    align-items: stretch;
+  }
+}
+
+/* Reserve space for the thumb-reachable action, including keyboard focus. */
+@media (max-width: 40rem) and (min-height: 30rem) {
+  html:has([data-screen="ranked"]) {
+    --add-space: calc(6rem + env(safe-area-inset-bottom));
+    scroll-padding-bottom: var(--add-space);
+  }
+
+  [data-screen="ranked"] main {
+    padding-bottom: var(--add-space);
+  }
+
+  .ranked-actions > a[href$="/wishes/new"] {
+    position: fixed;
+    z-index: 2;
+    right: 1rem;
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    max-width: calc(100% - 2rem);
+    min-height: 3.25rem;
+    gap: .625rem;
+    padding-inline: 1.25rem;
+    box-shadow: 0 .4rem 1.2rem rgb(42 32 62 / 24%);
+  }
+
+  .ranked-actions > a[href$="/wishes/new"]::before {
+    content: "";
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    background:
+      linear-gradient(currentColor 0 0) center / 100% 2px no-repeat,
+      linear-gradient(currentColor 0 0) center / 2px 100% no-repeat;
+  }
+}

@@ -55,14 +55,45 @@ export function installWishReorder(doc, request = globalThis.fetch) {
     updateRanks(state.list);
     await save(state);
   });
+  // The list is the offset parent. Layout offsets ignore the animated transforms,
+  // so a sliding neighbor cannot trigger another move under a stationary pointer.
+  const positionDrag = () => {
+    const { card, list, grabOffset, y } = drag;
+    const top = card.offsetTop;
+    const delta = y - list.getBoundingClientRect().top - grabOffset - top;
+    card.style.transform = `translateY(${delta}px)`;
+    list.style.setProperty('--drop-top', `${top}px`);
+    list.style.setProperty('--drop-height', `${card.offsetHeight}px`);
+  };
   const moveToPointer = () => {
-    const target = doc.elementFromPoint(drag.x, drag.y)?.closest('[data-wish-id]');
-    if (!target || target === drag.card || target.parentElement !== drag.list) return;
-    const bounds = target.getBoundingClientRect();
-    const rest = [...drag.list.children].filter(card => card !== drag.card);
-    const index = rest.indexOf(target) + (drag.y > bounds.top + bounds.height / 2 ? 1 : 0);
-    drag.list.insertBefore(drag.card, rest[index] || null);
-    updateRanks(drag.list);
+    const { list, card, y, animate } = drag;
+    const pointer = y - list.getBoundingClientRect().top;
+    const cards = [...list.children];
+    const rest = cards.filter(item => item !== card);
+    const before = rest.find(item => pointer < item.offsetTop + item.offsetHeight / 2);
+    if (cards[cards.indexOf(card) + 1] !== before) {
+      const tops = animate && rest.map(item => item.offsetTop);
+      list.insertBefore(card, before || null);
+      updateRanks(list);
+      if (animate) rest.forEach((item, index) => {
+        const shift = tops[index] - item.offsetTop;
+        if (shift) item.animate([
+          { transform: `translateY(${shift}px)` }, { transform: 'none' },
+        ], { duration: 170, easing: 'ease-out' });
+      });
+    }
+    positionDrag();
+  };
+  const releaseCard = () => {
+    const { card, list, animate } = drag;
+    const transform = card.style.transform;
+    card.style.removeProperty('transform');
+    card.classList.remove('is-dragging');
+    list.style.removeProperty('--drop-top');
+    list.style.removeProperty('--drop-height');
+    if (animate && transform !== 'translateY(0px)') {
+      card.animate([{ transform }, { transform: 'none' }], { duration: 150, easing: 'ease-out' });
+    }
   };
   const scrollAtEdge = () => {
     if (!drag) return;
@@ -84,15 +115,21 @@ export function installWishReorder(doc, request = globalThis.fetch) {
     const state = selection(event);
     if (!state) return;
     event.preventDefault();
-    drag = { ...state, pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+    // A quick second drag can start before the previous drop has settled.
+    for (const animation of state.card.getAnimations()) animation.cancel();
+    drag = {
+      ...state, pointerId: event.pointerId, y: event.clientY,
+      grabOffset: event.clientY - state.card.getBoundingClientRect().top,
+      animate: viewport.matchMedia('(prefers-reduced-motion: no-preference)').matches,
+    };
     // The list stays in place while its cards move.
     state.list.setPointerCapture(event.pointerId);
     if (viewport?.requestAnimationFrame) scrollFrame = viewport.requestAnimationFrame(scrollAtEdge);
     state.card.classList.add('is-dragging');
+    positionDrag();
   });
   doc.addEventListener('pointermove', event => {
     if (!drag || event.pointerId !== drag.pointerId) return;
-    drag.x = event.clientX;
     drag.y = event.clientY;
     moveToPointer();
   });
@@ -100,8 +137,8 @@ export function installWishReorder(doc, request = globalThis.fetch) {
     if (!drag || event.pointerId !== drag.pointerId) return;
     const state = drag;
     stopScrolling();
+    releaseCard();
     drag = null;
-    state.card.classList.remove('is-dragging');
     await save(state);
   });
   const cancelDrag = event => {
@@ -109,7 +146,8 @@ export function installWishReorder(doc, request = globalThis.fetch) {
     stopScrolling();
     drag.list.append(...drag.before);
     updateRanks(drag.list);
-    drag.card.classList.remove('is-dragging');
+    positionDrag();
+    releaseCard();
     drag = null;
   };
   doc.addEventListener('pointercancel', cancelDrag);
