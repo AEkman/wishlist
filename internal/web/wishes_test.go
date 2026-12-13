@@ -230,3 +230,58 @@ func TestDeleteWishFromRankedList(t *testing.T) {
 		t.Fatalf("remaining wishes after move = %v, %v", remaining, err)
 	}
 }
+
+func TestOnlyOwnerCanUndoDeletion(t *testing.T) {
+	db, app := testApp(t)
+	child, _ := db.CreateChild(t.Context(), "Alex")
+	list, _ := db.CreateWishlist(t.Context(), child.ID, "Jul")
+	wish, _ := db.CreateWish(t.Context(), list.ID, "Bok", "", "image/png", []byte{1})
+	if err := db.DeleteWish(t.Context(), list.ID, wish.ID); err != nil {
+		t.Fatal(err)
+	}
+	d, err := db.RecentDeletion(t.Context(), list.ID)
+	if err != nil || d.Token == "" {
+		t.Fatal("missing undo token")
+	}
+	base := "/lists/" + list.ID
+	for _, path := range []string{base + "/ranked", "/" + list.ShareID} {
+		res, err := app.Test(httptest.NewRequest(http.MethodGet, path, nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		body := readBody(t, res)
+		owner := path == base+"/ranked"
+		if strings.Contains(body, d.Token) != owner || strings.Contains(body, base+"/undo-delete") != owner {
+			t.Fatalf("wrong undo visibility on %s", path)
+		}
+	}
+	undo := func() *http.Request {
+		req := httptest.NewRequest(http.MethodPost, base+"/undo-delete", strings.NewReader("token="+d.Token))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		return req
+	}
+	t.Setenv("FAMILY_PIN", "123456")
+	protected, err := New(db, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := protected.Test(undo())
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("unauthorized restore status = %d", res.StatusCode)
+	}
+	res, err = app.Test(undo())
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != base+"/ranked" {
+		t.Fatalf("undo returned %d %q", res.StatusCode, res.Header.Get("Location"))
+	}
+	if _, err := db.Wish(t.Context(), list.ID, wish.ID); err != nil {
+		t.Fatal(err)
+	}
+}

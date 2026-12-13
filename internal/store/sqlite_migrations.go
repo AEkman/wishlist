@@ -41,7 +41,12 @@ func initialize(db *sql.DB) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	baseline := goose.NewGoMigration(1, &goose.GoFunc{RunTx: migrateSQLiteBaseline}, nil)
-	provider, err := goose.NewProvider(goose.DialectSQLite3, db, nil, goose.WithGoMigrations(baseline, goose.NewGoMigration(2, &goose.GoFunc{RunTx: migrateGuidedRankings}, nil)))
+	provider, err := goose.NewProvider(goose.DialectSQLite3, db, nil, goose.WithGoMigrations(
+		baseline,
+		goose.NewGoMigration(2, &goose.GoFunc{RunTx: migrateGuidedRankings}, nil),
+		goose.NewGoMigration(3, &goose.GoFunc{RunTx: migrateImageVariants}, nil),
+		goose.NewGoMigration(4, &goose.GoFunc{RunTx: migrateDeletedWishes}, nil),
+	))
 	if err != nil {
 		return err
 	}
@@ -176,5 +181,32 @@ func migrateChildIDs(tx *sql.Tx) error {
 
 func migrateGuidedRankings(ctx context.Context, tx *sql.Tx) error {
 	_, err := tx.ExecContext(ctx, `CREATE TABLE guided_rankings (wishlist_id TEXT PRIMARY KEY REFERENCES wishlists(id), state TEXT NOT NULL)`)
+	return err
+}
+
+func migrateImageVariants(ctx context.Context, tx *sql.Tx) error {
+	_, err := tx.ExecContext(ctx, `
+        ALTER TABLE wishes ADD COLUMN image_400 BLOB;
+        ALTER TABLE wishes ADD COLUMN image_800 BLOB;
+        ALTER TABLE wishes ADD COLUMN image_1600 BLOB;
+        CREATE INDEX wishes_pending_images ON wishes(id) WHERE image_400 IS NULL;
+    `)
+	return err
+}
+
+func migrateDeletedWishes(ctx context.Context, tx *sql.Tx) error {
+	_, err := tx.ExecContext(ctx, `CREATE TABLE deleted_wishes (
+    wishlist_id TEXT PRIMARY KEY REFERENCES wishlists(id) ON DELETE CASCADE,
+    token TEXT NOT NULL,
+    expires_at BIGINT NOT NULL,
+    id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL,
+    media_type TEXT NOT NULL,
+    image BLOB NOT NULL,
+    image_revision INTEGER NOT NULL,
+    position INTEGER NOT NULL,
+    buyer TEXT NOT NULL
+);`)
 	return err
 }

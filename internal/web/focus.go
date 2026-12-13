@@ -67,7 +67,14 @@ func (s server) insertionComparison(c fiber.Ctx, data page, wishes []store.Wish,
 		return err
 	}
 	data.HasPair, data.Focus, data.Upload = true, mode == "focus", mode == "upload"
-	data.Left, data.Right = wish, others[(state.Low+state.High)/2]
+	mid := (state.Low + state.High) / 2
+	data.Left, data.Right = wish, others[mid]
+	if state.Low < mid {
+		data.NextImages = append(data.NextImages, others[(state.Low+mid)/2])
+	}
+	if mid+1 < state.High {
+		data.NextImages = append(data.NextImages, others[(mid+1+state.High)/2])
+	}
 	state.Order = order
 	data.Insertion = state
 	data.Remaining = bits.Len(uint(state.High - state.Low))

@@ -26,12 +26,16 @@ func (s *Store) UpdateWish(ctx context.Context, wishlistID, wishID, title, descr
 	query := "UPDATE wishes SET title = ?, description = ?"
 	args := []any{title, description}
 	if image != nil {
-		query += ", media_type = ?, image = ?, image_revision = image_revision + 1"
+		query += ", media_type = ?, image = ?, image_revision = image_revision + 1, image_400 = NULL, image_800 = NULL, image_1600 = NULL"
 		args = append(args, mediaType, image)
 	}
 	query += " WHERE wishlist_id = ? AND id = ? RETURNING " + wishColumns
 	args = append(args, wishlistID, wishID)
-	return scanWish(s.queryRowContext(ctx, query, args...))
+	wish, err := scanWish(s.queryRowContext(ctx, query, args...))
+	if err == nil && image != nil {
+		s.wakeImages()
+	}
+	return wish, err
 }
 
 func (s *Store) CreateWish(ctx context.Context, wishlistID, title, description, mediaType string, image []byte) (Wish, error) {
@@ -63,30 +67,8 @@ func (s *Store) CreateWish(ctx context.Context, wishlistID, title, description, 
 	if err := tx.Commit(); err != nil {
 		return Wish{}, err
 	}
+	s.wakeImages()
 	return Wish{ID: id, WishlistID: wishlistID, Title: title, Description: description}, nil
-}
-
-func (s *Store) DeleteWish(ctx context.Context, wishlistID, wishID string) error {
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	if err := s.lockWishlist(ctx, tx, wishlistID); err != nil {
-		return err
-	}
-	var position int
-	err = tx.QueryRowContext(ctx, s.bind("DELETE FROM wishes WHERE wishlist_id = ? AND id = ? RETURNING position"), wishlistID, wishID).Scan(&position)
-	if errors.Is(err, sql.ErrNoRows) {
-		return ErrNotFound
-	}
-	if err != nil {
-		return err
-	}
-	if _, err := tx.ExecContext(ctx, s.bind("UPDATE wishes SET position = position - 1 WHERE wishlist_id = ? AND position > ?"), wishlistID, position); err != nil {
-		return err
-	}
-	return tx.Commit()
 }
 
 func (s *Store) Wishes(ctx context.Context, wishlistID string) ([]Wish, error) {

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"unicode"
 
 	"github.com/google/uuid"
@@ -18,8 +19,10 @@ var (
 )
 
 type Store struct {
-	db       *sql.DB
-	postgres bool
+	db        *sql.DB
+	postgres  bool
+	imageWake chan struct{}
+	imageLock sync.Mutex
 }
 
 type Child struct {
@@ -48,7 +51,7 @@ func Open(dsn string) (*Store, error) {
 		db.Close()
 		return nil, fmt.Errorf("initialize wishlist database: %w", err)
 	}
-	return &Store{db: db, postgres: postgres}, nil
+	return &Store{db: db, postgres: postgres, imageWake: make(chan struct{}, 1)}, nil
 }
 
 func (s *Store) Close() error { return s.db.Close() }

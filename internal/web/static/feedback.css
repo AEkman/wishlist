@@ -1,0 +1,18 @@
+.save-status:not(:empty), .save-progress {
+  margin-bottom: .75rem;
+}
+
+.save-status {
+  font-weight: 650;
+  color: var(--accent);
+}
+
+.save-progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+[data-wish-save] button[type="submit"]:disabled {
+  opacity: .7;
+  cursor: wait;
+}

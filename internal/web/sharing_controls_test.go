@@ -37,7 +37,7 @@ func TestSharingPanelsOfferCopyAndLoadSharingScript(t *testing.T) {
 		}
 	}
 	scripts := htmlNodes(doc, func(n *html.Node) bool {
-		return isElement("script")(n) && htmlAttr(n, "src") == "/static/share-links.js" && htmlAttr(n, "type") == "module"
+		return isElement("script")(n) && htmlAttr(n, "src") == assetURL("share-links.js") && htmlAttr(n, "type") == "module"
 	})
 	if len(scripts) != 1 {
 		t.Fatal("page must load sharing module")

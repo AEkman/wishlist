@@ -1131,10 +1131,10 @@ a.wish-image:focus-visible {
   overflow-wrap: anywhere;
 }
 
-.image-preview > img {
+.preview-frame img {
   display: block;
   width: 100%;
-  max-height: calc(100dvh - 8rem);
+  height: max(10rem, 100dvh - 16rem);
   object-fit: contain;
 }
 

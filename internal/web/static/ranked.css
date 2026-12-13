@@ -80,3 +80,32 @@
     margin-block: .75rem 0;
   }
 }
+
+.delete-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border-radius: 1rem;
+  background: var(--lavender);
+  overflow-wrap: anywhere;
+}
+
+.offline-copy {
+  margin-top: 1.5rem;
+  color: var(--muted);
+}
+
+.offline-copy summary {
+  cursor: pointer;
+  padding-block: .75rem;
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.offline-copy p {
+  margin-bottom: .75rem;
+}

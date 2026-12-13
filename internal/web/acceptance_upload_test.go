@@ -178,7 +178,7 @@ func (u *uploadAcceptance) showsPicture(wishID string, bounds image.Rectangle) e
 		if err := u.get(src.RequestURI()); err != nil {
 			return err
 		}
-		picture, err := png.Decode(strings.NewReader(u.body))
+		picture, _, err := image.Decode(strings.NewReader(u.body))
 		if err != nil {
 			return err
 		}

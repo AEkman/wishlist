@@ -1,0 +1,53 @@
+.preview-frame {
+  position: relative;
+  touch-action: pan-y pinch-zoom;
+}
+
+#preview-navigation:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  margin-top: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+#preview-navigation button {
+  padding-inline: .75rem;
+}
+
+.image-loading > img, .image-error > img {
+  opacity: 0;
+}
+
+.image-loading::before, .image-error::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: #f1edf6;
+}
+
+.image-error::before {
+  content: "Bild saknas";
+  color: var(--muted);
+  font-size: .9rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .image-loading::before {
+    background: linear-gradient(110deg, #eee9f4 35%, #fbf9fd 50%, #eee9f4 65%) 100% 0 / 250% 100%;
+    animation: image-shimmer 1.5s ease-in-out infinite;
+  }
+
+  @keyframes image-shimmer {
+    to { background-position: -65% 0; }
+  }
+
+  :is(.wish-image, .preview-frame):not(.image-loading, .image-error) > img {
+    animation: fade-in 200ms ease-out;
+  }
+}

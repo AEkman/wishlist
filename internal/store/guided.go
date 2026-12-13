@@ -11,6 +11,7 @@ import (
 type GuidedProgress struct {
 	Placed, Total, Revision      int
 	Candidate, Opponent          string
+	NextImages                   []string
 	CanUndo, Complete, Restarted bool
 	NewFavorite                  string
 }
@@ -32,7 +33,18 @@ func (session guidedSession) progress() GuidedProgress {
 	progress := GuidedProgress{Placed: step.Placed, Total: len(step.Order), Revision: session.Revision, CanUndo: len(session.History) > 0, Complete: step.Placed == len(step.Order)}
 	if !progress.Complete {
 		progress.Candidate = step.Order[step.Placed]
-		progress.Opponent = step.Order[(step.Low+step.High)/2]
+		middle := (step.Low + step.High) / 2
+		progress.Opponent = step.Order[middle]
+		// Predict the opponent after either choice, or the next candidate when placed.
+		if step.Low < middle {
+			progress.NextImages = append(progress.NextImages, step.Order[(step.Low+middle)/2])
+		}
+		if middle+1 < step.High {
+			progress.NextImages = append(progress.NextImages, step.Order[(middle+1+step.High)/2])
+		}
+		if step.High-step.Low <= 2 && step.Placed+1 < len(step.Order) {
+			progress.NextImages = append(progress.NextImages, step.Order[step.Placed+1])
+		}
 	} else if len(step.Order) > 0 && step.Order[0] != session.First {
 		progress.NewFavorite = step.Order[0]
 	}
