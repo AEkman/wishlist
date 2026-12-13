@@ -28,7 +28,7 @@ Visitors with a shared link do not need the family PIN. They can mark or unmark 
 
 ## Develop and test
 
-Use Go 1.27.4. Run `go run ./cmd/wishlist` to start the app. Set `LISTEN_ADDR` to change the default address `:8080`. Set `DATABASE_PATH` to change the default SQLite file `wishlists.db`. Set `FAMILY_PIN` to your 4 to 12 digit PIN before starting the app.
+Use Go 1.27.5. Run `go run ./cmd/wishlist` to start the app. Set `LISTEN_ADDR` to change the default address `:8080`. Set `DATABASE_PATH` to change the default SQLite file `wishlists.db`. Set `FAMILY_PIN` to your 4 to 12 digit PIN before starting the app.
 
 Run `make test` for the Go and JavaScript tests. To run only the Go tests, use `go test ./...`. Each Godog scenario uses a fresh in-memory SQLite database. See the [acceptance scenarios](features/). The PIN scenarios remain tagged `@wip` and are excluded. The PIN feature has separate Go tests.
 

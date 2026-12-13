@@ -167,3 +167,66 @@ func wishUploadRequest(t *testing.T, path string, writeImage func(io.Writer) err
 	request.Header.Set("Content-Type", form.FormDataContentType())
 	return request
 }
+
+func TestDeleteWishFromRankedList(t *testing.T) {
+	db, app := testApp(t)
+	child, err := db.CreateChild(t.Context(), "Alex")
+	if err != nil {
+		t.Fatal(err)
+	}
+	list, err := db.CreateWishlist(t.Context(), child.ID, "Jul")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var wishes []string
+	for _, title := range []string{"Cykel", "LEGO", "Boll"} {
+		wish, err := db.CreateWish(t.Context(), list.ID, title, "", "image/png", []byte{1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		wishes = append(wishes, wish.ID)
+	}
+	rankedURL := "/lists/" + list.ID + "/ranked"
+	sharedURL := "/" + list.ShareID
+	deleteURL := "/lists/" + list.ID + "/wishes/" + wishes[1] + "/delete"
+	request := func(method, path string, status int) *http.Response {
+		t.Helper()
+		res, err := app.Test(httptest.NewRequest(method, path, nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = res.Body.Close() })
+		if res.StatusCode != status {
+			t.Fatalf("%s %s returned %d, want %d", method, path, res.StatusCode, status)
+		}
+		return res
+	}
+	ranked := readBody(t, request(http.MethodGet, rankedURL, http.StatusOK))
+	if !strings.Contains(ranked, `href="`+deleteURL+`"`) ||
+		!strings.Contains(ranked, `href="`+sharedURL+`" hx-boost="false">Visa önskelistan`) {
+		t.Fatal("ranked view must link to the delete confirmation and shared wishlist")
+	}
+	confirm := readBody(t, request(http.MethodGet, deleteURL, http.StatusOK))
+	if !strings.Contains(confirm, `action="`+deleteURL+`" method="post"`) ||
+		!strings.Contains(confirm, "<strong>LEGO</strong>") {
+		t.Fatal("confirmation must name the wish and submit a POST")
+	}
+	request(http.MethodGet, "/images/"+wishes[1], http.StatusOK)
+	res := request(http.MethodPost, deleteURL, http.StatusSeeOther)
+	if res.Header.Get("Location") != rankedURL {
+		t.Fatalf("delete redirects to %q, want %q", res.Header.Get("Location"), rankedURL)
+	}
+	request(http.MethodPost, deleteURL, http.StatusNotFound)
+	request(http.MethodGet, "/images/"+wishes[1], http.StatusNotFound)
+	shared := readBody(t, request(http.MethodGet, sharedURL, http.StatusOK))
+	if strings.Contains(shared, "LEGO") || !strings.Contains(shared, "Cykel") || !strings.Contains(shared, "Boll") {
+		t.Fatal("shared view must show only the remaining wishes")
+	}
+	if err := db.MoveWish(t.Context(), list.ID, wishes[0], 2); err != nil {
+		t.Fatal(err)
+	}
+	remaining, err := db.Wishes(t.Context(), list.ID)
+	if err != nil || len(remaining) != 2 || remaining[0].ID != wishes[2] || remaining[1].ID != wishes[0] {
+		t.Fatalf("remaining wishes after move = %v, %v", remaining, err)
+	}
+}

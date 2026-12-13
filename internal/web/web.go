@@ -124,6 +124,8 @@ func newApp(db *store.Store, baseURL string, draw func(int) int, rankingDebug bo
 	app.Post("/lists/:list/wishes/new", s.addWish)
 	app.Get("/lists/:list/wishes/:wish/edit", s.editForm)
 	app.Post("/lists/:list/wishes/:wish/edit", s.editWish)
+	app.Get("/lists/:list/wishes/:wish/delete", s.deleteForm)
+	app.Post("/lists/:list/wishes/:wish/delete", s.deleteWish)
 	app.Get("/images/:wish", s.image)
 	app.Post("/lists/:list/sharing", s.updateSharing)
 	app.Get("/family/:family", s.family)
@@ -213,7 +215,7 @@ func (s server) show(c fiber.Ctx, data page) error {
 		}
 		if data.Wishlist.ID != "" {
 			listURL := "/lists/" + data.Wishlist.ID
-			if data.View == "edit" {
+			if data.View == "edit" || data.View == "delete" {
 				listURL += "/ranked"
 			}
 			data.Breadcrumbs = append(data.Breadcrumbs, breadcrumb{Label: data.Wishlist.Title, URL: listURL})
@@ -222,7 +224,7 @@ func (s server) show(c fiber.Ctx, data page) error {
 	switch data.View {
 	case "ranked":
 		data.Breadcrumbs = append(data.Breadcrumbs, breadcrumb{Label: "Önskelistan"})
-	case "add", "edit", "error":
+	case "add", "edit", "delete", "error":
 		data.Breadcrumbs = append(data.Breadcrumbs, breadcrumb{Label: data.Title})
 	case "purchase":
 		data.Breadcrumbs = append(data.Breadcrumbs, breadcrumb{Label: "Markera som köpt"})
