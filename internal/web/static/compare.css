@@ -1,0 +1,64 @@
+.upload-progress {
+  overflow-wrap: anywhere;
+}
+
+.pick-progress {
+  display: block;
+  width: 100%;
+  height: .6rem;
+  margin-bottom: 1.25rem;
+  accent-color: var(--accent);
+}
+
+.pair + .guided-controls {
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+.pick-card .wish-image {
+  max-height: 42svh;
+}
+
+.pick-card .wish-copy {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--accent);
+}
+
+.pick-card svg {
+  flex: none;
+}
+
+@media (max-width: 40rem) {
+  .pick-card .wish-image {
+    aspect-ratio: 1;
+  }
+
+  .pick-card .wish-copy {
+    flex-direction: column-reverse;
+    text-align: center;
+  }
+}
+
+.pair-option.htmx-request .pick-card,
+.pick-card:active {
+  background: var(--lavender);
+  border-color: var(--accent);
+}
+
+.pair-option.htmx-request svg,
+.pick-card:active svg {
+  fill: currentColor;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pick-card svg {
+    transition: transform 120ms ease-out;
+  }
+
+  .pair-option.htmx-request svg,
+  .pick-card:active svg {
+    transform: scale(1.25);
+  }
+}

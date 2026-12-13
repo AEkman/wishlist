@@ -26,6 +26,11 @@
   <meta name="htmx-config" content='{"includeIndicatorCSS":false,"noSwap":[204,304,"4xx","5xx"]}'>
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
   <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/home.css">
+  <link rel="stylesheet" href="/static/ranked.css">
+  <link rel="stylesheet" href="/static/compare.css">
+  <link rel="stylesheet" href="/static/shared.css">
+  <link rel="stylesheet" href="/static/mobile.css">
   <script src="/static/htmx.min.js" defer></script>
   <script src="/static/wish-camera.js" type="module"></script>
   <script src="/static/child-dialog.js" type="module"></script>
@@ -81,29 +86,38 @@
 {{end}}
 
 {{define "children"}}
+{{if .Children}}
+<header class="home-heading">
+  <div>
+    <p>Önskelistan</p>
+    <h1 id="children" tabindex="-1" autofocus>Vems önskelista?</h1>
+  </div>
+  {{template "family-sharing" .}}
+</header>
+{{else}}
 <section class="home-hero" aria-labelledby="home-title">
   <div class="home-hero-copy">
     <h1 id="home-title" tabindex="-1" autofocus>Små önskningar.<br><em>Stora leenden.</em></h1>
     <p>Samla barnens önskningar, hitta deras favoriter och dela listan med familjen.</p>
     <a class="button home-cta" href="#children" hx-boost="false">
-      {{if .Children}}Välj ett barn{{else}}Lägg till första barnet{{end}} <span aria-hidden="true">↓</span>
+      Lägg till första barnet <span aria-hidden="true">↓</span>
     </a>
   </div>
   <div class="home-hero-art">
     <img src="/static/wishlist-hero.webp" width="1440" height="960" alt="" fetchpriority="high">
   </div>
 </section>
+{{end}}
 
 <div class="home-content{{if not .Children}} home-content--empty{{end}}">
   <section aria-labelledby="children">
-    <h2 id="children" tabindex="-1">{{if .Children}}Vems önskelista?{{else}}Börja med ett barn{{end}}</h2>
+    {{if not .Children}}<h2 id="children" tabindex="-1">Börja med ett barn</h2>{{end}}
     <ul class="choice-grid">
       {{range .Children}}
-      <li>
-        <a class="choice-card" href="{{index $.ChildURLs .ID}}">
-          <span class="choice-mark" aria-hidden="true"></span>
-          <span>{{.Name}}</span>
-        </a>
+      <li class="choice-card child-card">
+        <span class="child-avatar" aria-hidden="true">{{printf "%.1s" .Name}}</span>
+        <a href="{{index $.ChildURLs .ID}}" aria-describedby="counts-{{.Number}}">{{.Name}}</a>
+        <span class="child-counts" id="counts-{{.Number}}">{{.ListCount}} {{if eq .ListCount 1}}lista{{else}}listor{{end}} · {{.WishCount}} {{if eq .WishCount 1}}önskan{{else}}önskningar{{end}}</span>
       </li>
       {{end}}
       <li>
@@ -115,7 +129,7 @@
     </ul>
   </section>
 
-  {{template "family-sharing" .}}
+  {{if not .Children}}{{template "family-sharing" .}}{{end}}
 
   <dialog class="child-dialog" id="add-child-dialog" aria-labelledby="add-child-title">
   <form class="home-form" action="/children" method="post" hx-push-url="true" aria-labelledby="add-child-title">
@@ -207,8 +221,10 @@
   </div>
 </div>
 {{if .HasPair}}
-  {{with .Guided}}<p class="upload-progress">{{.Placed}} av {{.Total}} önskningar placerade · Placera {{$.GuidedWish.Title}}</p>{{end}}
- {{template "guided-controls" .}}
+  {{with .Guided}}
+  <p class="upload-progress">{{.Placed}} av {{.Total}} önskningar placerade · Placera {{$.GuidedWish.Title}}</p>
+  <progress class="pick-progress" aria-label="Placerade önskningar" value="{{.Placed}}" max="{{.Total}}"></progress>
+  {{end}}
   {{if .Focus}}<p class="upload-progress">Rangordna {{.Left.Title}} · högst {{.Remaining}} {{if eq .Remaining 1}}jämförelse{{else}}jämförelser{{end}} kvar</p>{{end}}
   {{if .Upload}}<p class="upload-progress">Placera din nya önskan · högst {{.Remaining}} {{if eq .Remaining 1}}jämförelse{{else}}jämförelser{{end}} kvar</p>{{end}}
   <div class="pair">
@@ -225,6 +241,7 @@
       {{template "pick-button" .Right}}
     </form>
   </div>
+  {{template "guided-controls" .}}
 {{else if .Wish.ID}}
   <article class="single-wish">
     <a class="wish-image" href="/images/{{.Wish.ID}}?v={{.Wish.ImageRevision}}" data-image-preview data-image-title="{{.Wish.Title}}" aria-label="Visa större bild av {{.Wish.Title}}" aria-haspopup="dialog" aria-controls="wish-image-dialog" hx-boost="false"><img src="/images/{{.Wish.ID}}?v={{.Wish.ImageRevision}}" alt=""></a>
@@ -265,12 +282,14 @@
   <span class="wish-image"><img src="/images/{{.ID}}?v={{.ImageRevision}}" alt=""></span>
   <span class="wish-copy">
     <span class="pick-title">{{.Title}}</span>
+    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+      <path d="M12 21 3.8 12.6C-1 7.5 5.5 0 11 5.7L12 6.8 13 5.7C18.5 0 25 7.5 20.2 12.6Z"/>
+    </svg>
   </span>
 </button>
 {{end}}
 
 {{define "ranked"}}
-{{template "guided-controls" .}}
 {{if or .RankingResult.ID (and .Guided .Guided.Complete)}}
 <section class="ranking-complete{{if .NewFavorite}} ranking-complete--favorite{{end}}" role="status" aria-live="polite">
   {{if .NewFavorite}}
@@ -307,8 +326,9 @@
     {{template "family-sharing" .}}
   </div>
 </div>
+{{template "guided-controls" .}}
 {{template "visibility-setting" .Wishlist}}
-<p class="ranking-explanation">Önskningarna visas i barnets favoritordning. Dra i de tre strecken för att ändra ordningen. Du kan också använda piltangenterna när handtaget är markerat.</p>
+<p class="ranking-explanation">Önskningarna visas i barnets favoritordning. Dra i handtaget eller använd piltangenterna för att ändra ordningen.</p>
 {{if .Wishes}}
 <p role="status" aria-live="polite" data-reorder-status></p>
 <ol class="ranked-list" data-reorder-url="/lists/{{.Wishlist.ID}}/ranked/move">
@@ -321,8 +341,13 @@
     <div class="wish-copy">
       <div class="ranked-title"><span class="rank-number" aria-hidden="true">{{.Rank}}</span><h2>{{.Title}}</h2></div>
       {{with .Description}}<p class="wish-description">{{.}}</p>{{end}}
-      <a class="text-link" href="/lists/{{.WishlistID}}/wishes/{{.ID}}/edit" aria-label="Ändra {{.Title}}">Ändra</a>
-      <a class="text-link" href="/lists/{{.WishlistID}}/wishes/{{.ID}}/delete" aria-label="Ta bort {{.Title}}">Ta bort</a>
+      <details class="wish-options" name="wish-options">
+        <summary aria-label="Mer om {{.Title}}">Mer</summary>
+        <div>
+          <a class="text-link" href="/lists/{{.WishlistID}}/wishes/{{.ID}}/edit" aria-label="Ändra {{.Title}}">Ändra</a>
+          <a class="text-link" href="/lists/{{.WishlistID}}/wishes/{{.ID}}/delete" aria-label="Ta bort {{.Title}}">Ta bort</a>
+        </div>
+      </details>
     </div>
   </li>
   {{end}}
@@ -338,12 +363,18 @@
   <p class="context">{{.Child.Name}} · Delad önskelista</p>
   <h1 tabindex="-1" autofocus>{{.Wishlist.Title}}</h1>
 </div>
+{{if .Wish.ID}}
+<div class="purchase-result" role="status">
+  <span><strong>{{.Wish.Title}}</strong> {{if .Wish.Buyer}}är markerad som köpt av {{.Wish.Buyer}}.{{else}}är ledig igen.{{end}}</span>
+  <a class="text-link" href="{{.SharedListURL}}/wishes/{{.Wish.ID}}/{{if .Wish.Buyer}}clear{{else}}buy{{end}}">Ångra</a>
+</div>
+{{end}}
 <p class="ranking-explanation">Önskningarna visas i barnets favoritordning.</p>
 {{if .Wishes}}
 <ol class="ranked-list">
   {{range .Wishes}}
   <li class="ranked-card" data-rank="{{.Rank}}">
-    <a class="wish-image" href="{{$.SharedListURL}}/images/{{.ID}}?v={{.ImageRevision}}" data-image-preview data-image-title="{{.Title}}" aria-label="Visa större bild av {{.Title}}" aria-haspopup="dialog" aria-controls="wish-image-dialog" hx-boost="false">
+    <a class="wish-image" href="{{$.SharedListURL}}/images/{{.ID}}?v={{.ImageRevision}}" data-image-preview data-image-title="{{.Title}}" aria-label="Visa större bild av {{.Title}}{{with .Buyer}}, köpt av {{.}}{{end}}" aria-haspopup="dialog" aria-controls="wish-image-dialog" hx-boost="false">
       <img src="{{$.SharedListURL}}/images/{{.ID}}?v={{.ImageRevision}}" alt="" loading="lazy">
       {{with .Buyer}}
       <div class="purchase-overlay"><strong>Köpt</strong><span>av {{.}}</span></div>
@@ -353,7 +384,7 @@
       <div class="ranked-title"><span class="rank-number" aria-hidden="true">{{.Rank}}</span><h2>{{.Title}}</h2></div>
       {{with .Description}}<p class="wish-description">{{.}}</p>{{end}}
       <form action="{{$.SharedListURL}}/wishes/{{.ID}}/{{if .Buyer}}clear{{else}}buy{{end}}" method="get" hx-boost="false">
-        <label class="purchase-control">
+        <label class="purchase-control{{if .Buyer}} purchased{{end}}">
           <input type="checkbox"
                  aria-label="{{if .Buyer}}Avmarkera{{else}}Markera{{end}} {{.Title}} som köpt"
                  {{if .Buyer}}checked{{end}}
@@ -432,7 +463,7 @@
   <p class="context">{{.Child.Name}} · {{.Wishlist.Title}} · {{.Wish.Title}}</p>
   <h1 tabindex="-1" autofocus>{{if eq .View "clear"}}Avmarkera som köpt?{{else}}Markera som köpt{{end}}</h1>
 </div>
-<form class="panel-form" action="{{.SharedListURL}}/wishes/{{.Wish.ID}}/{{if eq .View "clear"}}clear{{else}}buy{{end}}" method="post" hx-push-url="true">
+<form class="panel-form" action="{{.SharedListURL}}/wishes/{{.Wish.ID}}/{{if eq .View "clear"}}clear{{else}}buy{{end}}" method="post" hx-push-url="{{.SharedListURL}}">
   {{if eq .View "purchase"}}
   <label for="buyer">Ditt namn</label>
   <input id="buyer" type="text" name="name" autocomplete="name" required>

@@ -2,7 +2,7 @@
 
 Wishlist is a self-hosted app for families. Children rank gifts by choosing between two pictures. Relatives can mark gifts as bought with a shared link.
 
-![Wishlist home page with a sample child and gift illustration](docs/images/wishlist-home.png)
+![Wishlist home page with three children and their list and wish counts](docs/images/wishlist-home.png)
 
 The screenshot shows the Swedish interface with sample data.
 

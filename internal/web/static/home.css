@@ -1,0 +1,124 @@
+.home-heading {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: clamp(1.25rem, 4vw, 3rem);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--canvas);
+}
+
+.home-heading p {
+  margin-bottom: .35rem;
+  font-weight: 650;
+  color: #ebcfff;
+}
+
+.home-heading .button {
+  background: #fff1d8;
+  color: var(--accent);
+  border-radius: 2rem;
+}
+
+.home-heading summary:focus-visible {
+  outline-color: white;
+}
+
+.home-heading .family-sharing {
+  position: static;
+  color: var(--ink);
+}
+
+.home-heading .share-panel {
+  inset: calc(100% + .5rem) 0 auto auto;
+  width: min(100%, 30rem);
+}
+
+.home-content .choice-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+}
+
+.home-content .child-card {
+  position: relative;
+  gap: .4rem;
+  padding: 1.5rem;
+  border-color: rgb(61 35 95 / 6%);
+}
+
+.home-content .child-card:nth-child(4n + 2) { background: var(--mint); }
+.home-content .child-card:nth-child(4n + 3) { background: var(--peach); }
+.home-content .child-card:nth-child(4n + 4) { background: var(--rose); }
+
+.child-avatar {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  aspect-ratio: 1;
+  margin-bottom: .65rem;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 80%);
+  color: var(--accent);
+  text-transform: uppercase;
+}
+
+.child-card a {
+  margin-top: auto;
+  color: inherit;
+  text-decoration: none;
+}
+
+.child-card a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+}
+
+.child-card a:hover::after {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.child-counts {
+  font-size: .95rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.home-content .choice-grid li .add-child-card {
+  justify-content: center;
+  align-items: center;
+  border: 1px dashed var(--muted);
+  background: transparent;
+  color: var(--accent);
+  box-shadow: none;
+  font-size: 1.125rem;
+}
+
+.home-content .choice-grid li .add-child-card:hover {
+  background: var(--lavender);
+}
+
+@media (max-width: 34rem) {
+  .home-content .child-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: .25rem 1rem;
+    min-height: auto;
+    padding: 1rem;
+  }
+
+  .child-avatar {
+    grid-row: span 2;
+    align-self: center;
+    margin: 0;
+  }
+
+  .home-content .choice-grid li .add-child-card {
+    flex-direction: row;
+    min-height: auto;
+    padding: .8rem;
+  }
+}

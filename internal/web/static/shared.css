@@ -1,0 +1,70 @@
+.purchase-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .25rem 1rem;
+  padding: .5rem 1rem;
+  margin-bottom: 1rem;
+  border-radius: 1rem;
+  background: var(--mint);
+  overflow-wrap: anywhere;
+}
+
+.purchase-control {
+  padding: .625rem 1rem;
+  border-radius: 1.5rem;
+  background: var(--accent);
+  color: var(--paper);
+  line-height: 1.35;
+}
+
+.purchase-control:hover {
+  background: var(--accent-hover);
+}
+
+.purchase-control.purchased {
+  color: var(--accent);
+  background: var(--lavender);
+}
+
+.purchase-control:focus-within {
+  outline: .18rem solid var(--focus);
+  outline-offset: .2rem;
+}
+
+[data-screen="share"] .ranked-card {
+  --ranked-image-width: clamp(7rem, 27vw, 12rem);
+}
+
+@media (max-width: 32rem) {
+  .shared-navigation ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));
+  }
+
+  .shared-navigation a {
+    display: flex;
+    height: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+
+  [data-screen="share"] .ranked-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-screen="share"] .wish-image {
+    width: 100%;
+    aspect-ratio: 2 / 1;
+  }
+
+  [data-screen="share"] .wish-copy form {
+    width: 100%;
+  }
+
+  .purchase-control {
+    justify-content: center;
+    min-height: 3rem;
+  }
+}

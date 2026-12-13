@@ -1,0 +1,82 @@
+[data-reorder-url] .ranked-card {
+  --ranked-image-width: clamp(7rem, 27vw, 12rem);
+}
+
+[data-reorder-url] .wish-image {
+  background: var(--paper);
+  border-radius: 1rem;
+  margin-block: .5rem;
+}
+
+[data-reorder-url] .drag-handle:focus-visible {
+  outline-offset: -.25rem;
+}
+
+/* The reorder handler updates data-rank after each move and rollback. */
+[data-reorder-url] [data-rank="1"] {
+  background: #fffaed;
+  border-color: #dbb961;
+  --medal: #ffdb74;
+}
+
+[data-reorder-url] [data-rank="2"] {
+  --medal: #dce3ee;
+}
+
+[data-reorder-url] [data-rank="3"] {
+  --medal: #f3c5a5;
+}
+
+[data-reorder-url] .rank-number {
+  border-radius: 50%;
+  min-width: 2rem;
+  min-height: 2rem;
+  color: var(--ink);
+  background: var(--medal, var(--lavender));
+}
+
+[data-reorder-url] h2 {
+  font-size: clamp(1.15rem, 2.5vw, 1.5rem);
+  letter-spacing: -.025em;
+}
+
+.wish-options {
+  max-width: 100%;
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.wish-options summary {
+  width: fit-content;
+  line-height: 2.75rem;
+  padding-inline: .75rem;
+  border-radius: 2rem;
+  cursor: pointer;
+}
+
+.wish-options summary:hover,
+.wish-options[open] summary {
+  background: var(--lavender);
+}
+
+.wish-options > div {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.5rem;
+}
+
+@media (max-width: 30rem) {
+  [data-reorder-url] .ranked-card {
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+  }
+
+  [data-reorder-url] .drag-handle {
+    grid-row: span 2;
+  }
+
+  [data-reorder-url] .wish-image {
+    width: calc(100% - .75rem);
+    aspect-ratio: 2 / 1;
+    margin-block: .75rem 0;
+  }
+}
