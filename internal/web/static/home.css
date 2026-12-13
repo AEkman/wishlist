@@ -1,29 +1,41 @@
 .home-heading {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding: clamp(1.25rem, 4vw, 3rem);
-  border-radius: var(--radius);
-  background: var(--accent);
+  grid-template-columns: minmax(0, 1fr) clamp(15rem, 30vw, 22rem);
+  overflow: visible;
+}
+
+.home-heading .home-hero-copy {
+  padding: clamp(1.25rem, 2.5vw, 2rem) clamp(1.25rem, 4vw, 3rem);
+}
+
+.home-heading h1 {
+  font-size: clamp(1.8rem, 3.5vw, 3rem);
+}
+
+.home-heading .home-hero-art {
+  min-height: 0;
+  aspect-ratio: auto;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  overflow: hidden;
+}
+
+.home-heading .actions {
+  margin-top: 1rem;
+  gap: .75rem;
+}
+
+.home-heading .secondary {
   color: var(--canvas);
+  background: transparent;
 }
 
-.home-heading p {
-  margin-bottom: .35rem;
-  font-weight: 650;
-  color: #ebcfff;
-}
-
-.home-heading .button {
+.home-heading summary {
   background: #fff1d8;
   color: var(--accent);
-  border-radius: 2rem;
 }
 
-.home-heading summary:focus-visible {
+.home-heading .button:focus-visible,
+.home-heading .button:hover {
   outline-color: white;
 }
 
@@ -33,8 +45,37 @@
 }
 
 .home-heading .share-panel {
-  inset: calc(100% + .5rem) 0 auto auto;
+  inset: calc(100% + .5rem) auto auto 0;
   width: min(100%, 30rem);
+}
+
+@media (max-width: 40rem) {
+  .home-heading {
+    grid-template-columns: minmax(0, 1fr) 30%;
+    padding: 1rem;
+    gap: 1rem .5rem;
+  }
+
+  .home-heading .home-hero-copy {
+    display: contents;
+  }
+
+  .home-heading h1 {
+    align-self: center;
+    font-size: clamp(1.1rem, 5.5vw, 2rem);
+  }
+
+  .home-heading .home-hero-art {
+    grid-area: 1 / 2;
+    aspect-ratio: 1.25;
+    border-radius: 1rem;
+    align-self: center;
+  }
+
+  .home-heading .actions {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
 }
 
 .home-content .choice-grid {

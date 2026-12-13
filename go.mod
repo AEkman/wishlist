@@ -4,6 +4,8 @@ go 1.27.5
 
 require (
 	github.com/cucumber/godog v0.16.0
+	github.com/disintegration/imaging v1.6.2
+	github.com/gen2brain/webp v0.6.4
 	github.com/gofiber/fiber/v3 v3.7.0
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.13.0
@@ -17,6 +19,7 @@ require (
 	github.com/cucumber/gherkin/go/v42 v42.0.1 // indirect
 	github.com/cucumber/messages/go/v34 v34.2.1 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
+	github.com/ebitengine/purego v0.10.1 // indirect
 	github.com/gofiber/schema v1.11.2 // indirect
 	github.com/gofiber/utils/v2 v2.6.6 // indirect
 	github.com/hashicorp/go-immutable-radix v1.3.1 // indirect

@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -38,7 +39,34 @@ func run() error {
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
+	var workers sync.WaitGroup
+	defer func() { stop(); workers.Wait() }()
+	workers.Go(func() {
+		for ctx.Err() == nil {
+			if err := db.BackfillImages(ctx); err != nil && ctx.Err() == nil {
+				log.Printf("Image processing: %v", err)
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(time.Minute):
+			}
+		}
+	})
+	workers.Go(func() {
+		ticker := time.NewTicker(time.Minute)
+		defer ticker.Stop()
+		for {
+			if err := db.PurgeDeletedWishes(ctx); err != nil && ctx.Err() == nil {
+				log.Printf("Expired wish cleanup: %v", err)
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+			}
+		}
+	})
 	listenErr := make(chan error, 1)
 	go func() {
 		listenErr <- app.Listen(cmp.Or(os.Getenv("LISTEN_ADDR"), ":8080"))

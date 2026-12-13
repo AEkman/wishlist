@@ -134,7 +134,24 @@ func (s server) wishPage(c fiber.Ctx, view, title string) (page, error) {
 	return page{View: view, Title: title, Wishlist: list, Wish: wish}, nil
 }
 
+func (s server) undoDeleteWish(c fiber.Ctx) error {
+	listID := c.Params("list")
+	err := s.db.UndoDeleteWish(c.Context(), listID, c.FormValue("token"))
+	if errors.Is(err, store.ErrNotFound) {
+		c.Status(http.StatusConflict)
+		return s.showRanked(c, "Det går inte längre att ångra borttagningen.")
+	}
+	if err != nil {
+		return err
+	}
+	return redirect(c, "/lists/"+listID+"/ranked")
+}
+
 func (s server) ranked(c fiber.Ctx) error {
+	return s.showRanked(c, "")
+}
+
+func (s server) showRanked(c fiber.Ctx, message string) error {
 	list, err := s.db.Wishlist(c.Context(), c.Params("list"))
 	if err != nil {
 		return err
@@ -148,8 +165,12 @@ func (s server) ranked(c fiber.Ctx) error {
 		baseURL = c.Scheme() + "://" + c.Host()
 	}
 	data := page{
-		View: "ranked", Title: list.Title, Wishlist: list,
+		View: "ranked", Title: list.Title, Wishlist: list, Error: message,
 		ShareURL: baseURL + "/" + list.ShareID, Wishes: inRankOrder(wishes),
+	}
+	data.Deletion, err = s.db.RecentDeletion(c.Context(), list.ID)
+	if err != nil {
+		return err
 	}
 	if len(wishes) > 1 {
 		progress, err := s.db.GuidedRanking(c.Context(), list.ID)
@@ -157,7 +178,7 @@ func (s server) ranked(c fiber.Ctx) error {
 			return err
 		}
 		data.GuidedLink = &progress
-		if progress.Restarted {
+		if progress.Restarted && message == "" {
 			data.Error = "Listan har ändrats. Rangordningen börjar om med den aktuella ordningen."
 		}
 	}
@@ -182,15 +203,6 @@ func inRankOrder(wishes []store.Wish) []rankedWish {
 
 func findWishIndex(wishes []store.Wish, id string) int {
 	return slices.IndexFunc(wishes, func(wish store.Wish) bool { return wish.ID == id })
-}
-
-func (s server) image(c fiber.Ctx) error {
-	mediaType, image, err := s.db.Image(c.Context(), c.Params("wish"))
-	if err != nil {
-		return err
-	}
-	c.Set(fiber.HeaderContentType, mediaType)
-	return c.Send(image)
 }
 
 func readImage(c fiber.Ctx, required bool) ([]byte, string, error) {

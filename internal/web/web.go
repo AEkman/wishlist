@@ -17,6 +17,7 @@ import (
 
 	"github.com/AEkman/wishlist/internal/store"
 	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/compress"
 )
 
 //go:embed templates/*.html static
@@ -29,6 +30,7 @@ type breadcrumb struct {
 }
 
 type page struct {
+	Deletion                           store.Deletion
 	PreviewURL, PreviewImageURL        string
 	FamilyURL, SharedListURL, BrandURL string
 	SharedChildren                     []store.Child
@@ -52,6 +54,7 @@ type page struct {
 	RankingDebug                       bool
 	Guided                             *store.GuidedProgress
 	GuidedWish                         store.Wish
+	NextImages                         []store.Wish
 	GuidedLink                         *store.GuidedProgress
 }
 
@@ -77,7 +80,7 @@ func New(db *store.Store, baseURL string) (*fiber.App, error) {
 }
 
 func newApp(db *store.Store, baseURL string, draw func(int) int, rankingDebug bool, configuredPIN ...string) (*fiber.App, error) {
-	pages, err := template.New("page.html").Funcs(template.FuncMap{"childPath": childPath}).ParseFS(assets, "templates/*.html")
+	pages, err := template.New("page.html").Funcs(template.FuncMap{"childPath": childPath, "assetURL": assetURL}).ParseFS(assets, "templates/*.html")
 	if err != nil {
 		return nil, err
 	}
@@ -103,6 +106,7 @@ func newApp(db *store.Store, baseURL string, draw func(int) int, rankingDebug bo
 		}
 		return err
 	})
+	app.Use(compress.New(compress.Config{Level: compress.LevelBestSpeed}))
 	if len(configuredPIN) > 0 {
 		pin := configuredPIN[0]
 		app.Get("/unlock", s.unlockForm)
@@ -119,6 +123,7 @@ func newApp(db *store.Store, baseURL string, draw func(int) int, rankingDebug bo
 	app.Post("/lists/:list/ranking/undo", s.guidedUndo)
 	app.Post("/lists/:list/ranking/restart", s.guidedRestart)
 	app.Get("/lists/:list/ranked", s.ranked)
+	app.Get("/lists/:list/offline", s.offline)
 	app.Post("/lists/:list/ranked/move", s.moveWish)
 	app.Get("/lists/:list/wishes/new", s.addForm)
 	app.Post("/lists/:list/wishes/new", s.addWish)
@@ -126,6 +131,7 @@ func newApp(db *store.Store, baseURL string, draw func(int) int, rankingDebug bo
 	app.Post("/lists/:list/wishes/:wish/edit", s.editWish)
 	app.Get("/lists/:list/wishes/:wish/delete", s.deleteForm)
 	app.Post("/lists/:list/wishes/:wish/delete", s.deleteWish)
+	app.Post("/lists/:list/undo-delete", s.undoDeleteWish)
 	app.Get("/images/:wish", s.image)
 	app.Post("/lists/:list/sharing", s.updateSharing)
 	app.Get("/family/:family", s.family)
@@ -148,10 +154,6 @@ func newApp(db *store.Store, baseURL string, draw func(int) int, rankingDebug bo
 func (s server) show(c fiber.Ctx, data page) error {
 	baseURL := cmp.Or(s.baseURL, c.Scheme()+"://"+c.Host())
 	data.RankingDebug = s.rankingDebug
-	data.BrandURL = "/"
-	if data.FamilyURL != "" {
-		data.BrandURL = data.FamilyURL
-	}
 	if data.View == "children" || data.View == "lists" || data.View == "ranked" {
 		token, err := s.db.FamilyShareID(c.Context())
 		if err != nil {
@@ -169,9 +171,7 @@ func (s server) show(c fiber.Ctx, data page) error {
 			data.SharedListURL = "/" + data.Wishlist.ShareID
 		}
 	}
-	if data.SharedListURL != "" && data.FamilyURL == "" && (data.View == "share" || data.View == "purchase" || data.View == "clear") {
-		data.BrandURL = data.SharedListURL
-	}
+
 	previewPath := "/"
 	switch data.View {
 	case "share", "purchase", "clear":
@@ -198,6 +198,11 @@ func (s server) show(c fiber.Ctx, data page) error {
 		data.ChildURLs[child.ID] = path
 	}
 	shared := data.View == "share" || data.View == "purchase" || data.View == "clear"
+	// Guests stay in the shared view. Unlocked devices return to the child picker.
+	data.BrandURL = "/"
+	if (shared || data.View == "family" || data.View == "family-lists") && c.Locals(unlockedDeviceKey{}) != true {
+		data.BrandURL = cmp.Or(data.FamilyURL, data.SharedListURL, "/")
+	}
 	if data.View == "family" || data.View == "family-lists" || (shared && data.FamilyURL != "") {
 		data.Breadcrumbs = []breadcrumb{{Label: "Familjens önskelistor", URL: data.FamilyURL}}
 		if data.Child.ID != "" {
@@ -252,9 +257,9 @@ func (s server) asset(c fiber.Ctx) error {
 	file := c.Params("file")
 	var contentType string
 	switch file {
-	case "app.css", "home.css", "ranked.css", "compare.css", "shared.css", "mobile.css":
+	case "app.css", "home.css", "ranked.css", "compare.css", "shared.css", "mobile.css", "image-loading.css", "feedback.css":
 		contentType = "text/css; charset=utf-8"
-	case "htmx.min.js", "ranking-debug.js", "wish-camera.js", "child-dialog.js", "share-links.js", "image-preview.js", "wish-reorder.js":
+	case "htmx.min.js", "ranking-debug.js", "wish-camera.js", "child-dialog.js", "share-links.js", "image-preview.js", "wish-reorder.js", "feedback.js":
 		contentType = "text/javascript; charset=utf-8"
 	case "htmx.LICENSE":
 		contentType = "text/plain; charset=utf-8"
@@ -266,6 +271,15 @@ func (s server) asset(c fiber.Ctx) error {
 		contentType = "image/svg+xml"
 	default:
 		return fiber.ErrNotFound
+	}
+	version := assetVersions[file]
+	if version != "" && c.Query("v") == version {
+		c.Set("Cache-Control", "public, max-age=31536000, immutable")
+	} else {
+		c.Set("Cache-Control", "public, no-cache")
+	}
+	if version != "" && unchanged(c, `"`+version+`"`) {
+		return nil
 	}
 	data, err := assets.ReadFile("static/" + file)
 	if err != nil {

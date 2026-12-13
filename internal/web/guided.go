@@ -41,6 +41,11 @@ func (s server) guidedComparison(c fiber.Ctx, data page, wishes []store.Wish) er
 			return err
 		}
 		data.Left, data.Right, data.GuidedWish, data.HasPair = opponent, candidate, candidate, true
+		for _, id := range progress.NextImages {
+			if i := findWishIndex(wishes, id); i >= 0 {
+				data.NextImages = append(data.NextImages, wishes[i])
+			}
+		}
 		if s.draw(2) == 1 {
 			data.Left, data.Right = data.Right, data.Left
 		}

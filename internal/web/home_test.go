@@ -144,12 +144,36 @@ func TestHomeShowsCountsPerChild(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := readBody(t, res)
-	for _, want := range []string{">Å</span>", "1 lista · 2 önskningar", "0 listor · 0 önskningar", "Dela alla"} {
+	for _, want := range []string{">Å</span>", "1 lista · 2 önskningar", "0 listor · 0 önskningar", "Dela alla", "home-heading", "wishlist-hero.webp", "Vems önskelista?"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %q", want)
 		}
 	}
-	if strings.Contains(body, "Så funkar det") || strings.Contains(body, "home-hero") {
+	if strings.Contains(body, "Så funkar det") {
 		t.Error("returning visitors should see the compact header")
+	}
+}
+
+func TestHomeOpensSameFamilyLinkItShares(t *testing.T) {
+	db, app := testApp(t)
+	for _, withChild := range []bool{false, true} {
+		if withChild {
+			if _, err := db.CreateChild(t.Context(), "Alex"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		res, err := app.Test(httptest.NewRequest(http.MethodGet, "/", nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		doc, err := html.Parse(strings.NewReader(readBody(t, res)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		links := htmlNodes(doc, func(n *html.Node) bool { return isElement("a")(n) && htmlText(n) == "Visa alla" })
+		fields := htmlNodes(doc, func(n *html.Node) bool { return htmlAttr(n, "id") == "family-share-url" })
+		if len(links) != 1 || len(fields) != 1 || !strings.Contains(htmlAttr(links[0], "href"), "/family/") || htmlAttr(links[0], "href") != htmlAttr(fields[0], "value") {
+			t.Fatalf("with child %v: Visa alla must open the family sharing URL", withChild)
+		}
 	}
 }

@@ -1,0 +1,31 @@
+{{define "offline"}}<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Child}} · {{.Title}}</title>
+  <style>
+    body { font: 1rem/1.5 system-ui, sans-serif; background: #fcf9f4; color: #292339; margin: auto; padding: 1rem; max-width: 46rem; overflow-wrap: anywhere }
+    header { background: #311c4e; color: #fff8ed; border-radius: 1.5rem; padding: 1.25rem }
+    h1, h2, p { margin: 0 }
+    ol { padding-left: 2rem }
+    li { margin-bottom: 1rem; break-inside: avoid }
+    li::marker { font-weight: bold }
+    article { display: flex; align-items: center; gap: 1rem; padding: 1rem; border-radius: 1rem; background: white }
+    img { width: 30%; max-width: 10rem; object-fit: contain }
+    h2 { font-size: 1.15rem }
+    p { white-space: pre-line }
+  </style>
+</head>
+<body>
+  <header>{{.Child}} · Sparad kopia från {{.Date}}<h1>{{.Title}}</h1></header>
+  <ol>
+  {{range .Items}}
+    <li><article>{{if .Photo}}<img alt="" src="{{.Photo}}">{{end}}
+      <div><h2>{{.Title}}</h2>{{if .Description}}<p>{{.Description}}</p>{{end}}</div>
+    </article></li>
+  {{end}}
+  </ol>
+</body>
+</html>{{end}}

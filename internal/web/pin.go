@@ -41,10 +41,12 @@ func sessionHash(token, pin string) []byte {
 	return sum[:]
 }
 
+type unlockedDeviceKey struct{}
+
 func (s server) requirePIN(pin string) fiber.Handler {
 	return func(c fiber.Ctx) error {
 		path := c.Path()
-		if strings.HasPrefix(path, "/static/") || isSharedRoute(path) {
+		if strings.HasPrefix(path, "/static/") {
 			return c.Next()
 		}
 		token := c.Cookies(deviceCookie)
@@ -54,8 +56,12 @@ func (s server) requirePIN(pin string) fiber.Handler {
 				return err
 			}
 			if valid {
+				c.Locals(unlockedDeviceKey{}, true)
 				return c.Next()
 			}
+		}
+		if isSharedRoute(path) {
+			return c.Next()
 		}
 		if c.Method() != http.MethodGet {
 			if c.Get("HX-Request") == "true" {
@@ -157,8 +163,9 @@ func (s server) sharedImage(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	if _, err := s.db.Wish(c.Context(), list.ID, c.Params("wish")); err != nil {
+	wish, err := s.db.Wish(c.Context(), list.ID, c.Params("wish"))
+	if err != nil {
 		return err
 	}
-	return s.image(c)
+	return s.sendImage(c, wish.ImageRevision)
 }

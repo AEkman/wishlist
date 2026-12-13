@@ -34,7 +34,7 @@ func TestWishlistImagesOpenAccessiblePreview(t *testing.T) {
 			t.Fatal(err)
 		}
 		scripts := htmlNodes(doc, func(n *html.Node) bool {
-			return isElement("script")(n) && htmlAttr(n, "src") == "/static/image-preview.js" && htmlAttr(n, "type") == "module"
+			return isElement("script")(n) && htmlAttr(n, "src") == assetURL("image-preview.js") && htmlAttr(n, "type") == "module"
 		})
 		if len(scripts) != 1 {
 			t.Error("preview module must load on the page")
@@ -45,7 +45,7 @@ func TestWishlistImagesOpenAccessiblePreview(t *testing.T) {
 			continue
 		}
 		images := htmlNodes(links[0], isElement("img"))
-		if len(images) != 1 || htmlAttr(links[0], "href") != htmlAttr(images[0], "src") || !strings.Contains(htmlAttr(links[0], "href"), wish.ID) || htmlAttr(links[0], "hx-boost") != "false" || htmlAttr(links[0], "aria-label") == "" {
+		if len(images) != 1 || !strings.HasSuffix(htmlAttr(links[0], "href"), "&w=1600") || strings.TrimSuffix(htmlAttr(links[0], "href"), "&w=1600")+"&w=400" != htmlAttr(images[0], "src") || !strings.Contains(htmlAttr(links[0], "href"), wish.ID) || htmlAttr(links[0], "hx-boost") != "false" || htmlAttr(links[0], "aria-label") == "" {
 			t.Error("preview must retain the image URL and accessible no-JS fallback")
 		}
 		dialogs := htmlNodes(doc, func(n *html.Node) bool {

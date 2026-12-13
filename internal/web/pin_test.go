@@ -44,7 +44,7 @@ func TestPINUnlockPersistsAndSharedPagesStayPublic(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range []string{"/", "/children/" + child.ID, "/lists/" + list.ID, "/lists/" + list.ID + "/ranked", "/lists/" + list.ID + "/wishes/new", "/lists/" + list.ID + "/wishes/" + wish.ID + "/edit", "/images/" + wish.ID} {
+	for _, path := range []string{"/", "/children/" + child.ID, "/lists/" + list.ID, "/lists/" + list.ID + "/ranked", "/lists/" + list.ID + "/offline", "/lists/" + list.ID + "/wishes/new", "/lists/" + list.ID + "/wishes/" + wish.ID + "/edit", "/images/" + wish.ID} {
 		res, err := app.Test(httptest.NewRequest(http.MethodGet, path, nil))
 		if err != nil {
 			t.Fatal(err)
@@ -86,6 +86,25 @@ func TestPINUnlockPersistsAndSharedPagesStayPublic(t *testing.T) {
 	cookies := success.Cookies()
 	if len(cookies) != 1 || !cookies[0].HttpOnly || cookies[0].MaxAge < 300*24*60*60 {
 		t.Fatal("expected long-lived HTTP-only device cookie")
+	}
+	token, err := db.FamilyShareID(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.SetFamilyVisible(t.Context(), list.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	family := "/family/" + token
+	for _, path := range []string{family, family + "/lists/" + list.ID, "/" + list.ShareID, "/" + list.ShareID + "/wishes/" + wish.ID + "/buy"} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req.AddCookie(cookies[0])
+		res, err := app.Test(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(readBody(t, res), `class="brand" href="/"`) {
+			t.Errorf("logo on %s must return unlocked devices to home", path)
+		}
 	}
 	restarted, err := New(db, "")
 	if err != nil {

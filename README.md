@@ -18,13 +18,21 @@ Enter the family PIN once in each browser to unlock the app for one year. Changi
 
 ## Share wishlists
 
-Use the family share button on the home page to find the family link. The same link remains valid when you add children or change the visible lists.
+On the home page, select **Visa alla** to preview the shared family page. Select **Dela alla** to share its link. The same link remains valid when you add children or change the visible lists.
 
 For each list you want to include, select its family sharing checkbox. The app saves changes immediately when you select or clear the checkbox. New and existing lists stay hidden until you select this setting. The shared family page shows only children with visible lists. Visitors can switch children and choose between their visible lists. If a child has one visible list, it opens directly.
 
 Use the share button in a wishlist to share that list separately. That link gives access to that list only, even when the list is hidden from the family page. Existing list links continue to work. Both shared views show the child's name and the list title.
 
 Visitors with a shared link do not need the family PIN. They can mark or unmark wishes as bought. Purchase marks are shared between the family view and the separate list view. Hiding a list removes access through the family link, including its images and purchase controls.
+
+## Images and offline copies
+
+The app keeps each original image. It creates WebP copies in the background for existing images and new uploads. The maximum dimensions are 400 pixels for list cards, 800 for comparisons and 1600 for previews. Animated images have static previews. The browser checks access before it reuses a saved wish image.
+
+To save a list on an unlocked device, select **Spara för läsning offline** below the ranked list. Select **Ladda ner en kopia**. Open the HTML file in a browser to read it offline. Anyone with the file can read it without the PIN. The file contains no purchase marks or share links. Download a new copy after you change the list.
+
+To restore the last wish you deleted from a list, select **Ångra borttagning** within five minutes. A new deletion on the same list replaces the previous one.
 
 ## Develop and test
 
